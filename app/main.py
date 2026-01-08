@@ -1,18 +1,17 @@
 from fastapi import FastAPI
 from pydantic import BaseModel
 
+from app.assets.router import router as asset_router
+from app.core.errors import register_exception_handlers
+
 class UserSchema(BaseModel) : 
     username:str 
     password:str 
 
 app = FastAPI()
 
-@app.get("/") 
-def home() : 
-    return {"detail": "welcome"}
+register_exception_handlers(app)
 
-@app.post("/")
-def get(user: UserSchema) : 
-    return user
+app.include_router(asset_router)
 
     
