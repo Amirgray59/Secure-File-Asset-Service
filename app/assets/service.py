@@ -7,7 +7,7 @@ from typing import Tuple
 from fastapi import UploadFile
 
 from app.assets.security import validate_upload
-
+from dataclasses import dataclass
 
 BASE_DIR = Path("static/img").resolve()
 TMP_SUFFIX = ".tmp"
@@ -25,7 +25,29 @@ class AssetWriteError(AssetServiceError):
 class AssetNotFoundError(AssetServiceError):
     pass
 
+from app.assets.metadata import METADATA_PATH
+import json
 
+def _get_image_metadata(asset_id: str) -> dict:
+    if not METADATA_PATH.exists():
+        raise AssetNotFoundError("Asset not found")
+
+    with METADATA_PATH.open("r", encoding="utf-8") as f:
+        data = json.load(f)
+
+    for img in data.get("images", []):
+        if img.get("id") == asset_id:
+            return img
+
+    raise AssetNotFoundError("Asset not found")
+
+
+@dataclass(frozen=True)
+class SavedImage: 
+    asset_id: str 
+    relative_path: str 
+    mime: str 
+    size:int
 
 def _ensure_base_dir() -> None:
     """Ensure base directory exists and is a directory."""
@@ -40,12 +62,7 @@ def _generate_filename(ext: str) -> str:
     return f"{uuid.uuid4()}.{ext}"
 
 
-def save_image(file: UploadFile) -> Tuple[str, Path]:
-    """
-    Validate and persist an uploaded image atomically.
-
-    Returns (asset_id, final_path).
-    """
+def save_image(file: UploadFile) -> SavedImage:
     _ensure_base_dir()
 
     image_type = validate_upload(file)
@@ -57,6 +74,7 @@ def save_image(file: UploadFile) -> Tuple[str, Path]:
         raise AssetWriteError("Resolved path escapes asset directory")
 
     tmp_path = final_path.with_suffix(final_path.suffix + TMP_SUFFIX)
+    size = 0
 
     try:
         with open(tmp_path, "xb") as tmp:
@@ -64,6 +82,7 @@ def save_image(file: UploadFile) -> Tuple[str, Path]:
                 chunk = file.file.read(1024 * 1024)
                 if not chunk:
                     break
+                size += len(chunk)
                 tmp.write(chunk)
             tmp.flush()
             os.fsync(tmp.fileno())
@@ -83,8 +102,12 @@ def save_image(file: UploadFile) -> Tuple[str, Path]:
             except OSError:
                 pass
 
-    asset_id = final_path.stem
-    return asset_id, final_path
+    return SavedImage(
+        asset_id=final_path.stem,
+        relative_path=f"/static/img/{final_path.name}",
+        mime=f"image/{image_type}",
+        size=size,
+    )
 
 
 
