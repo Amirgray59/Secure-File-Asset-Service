@@ -16,9 +16,6 @@ def temp_static_dir(tmp_path, monkeypatch) :
 
 @pytest.fixture(autouse=True)
 def isolate_static_dir(tmp_path, monkeypatch):
-    """
-    Each test gets a clean static directory.
-    """
     static_dir = tmp_path / "static" / "img"
     static_dir.mkdir(parents=True)
 

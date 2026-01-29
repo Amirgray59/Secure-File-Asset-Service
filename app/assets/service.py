@@ -61,7 +61,6 @@ def _ensure_base_dir() -> None:
 
 
 def _generate_filename(ext: str) -> str:
-    """Generate collision-free filename."""
     return f"{uuid.uuid4()}.{ext}"
 
 
@@ -118,9 +117,6 @@ def save_image(file: UploadFile) -> SavedImage:
 
 
 def delete_image(asset_id: str) -> None:
-    """
-    Delete an existing image asset.
-    """
     _ensure_base_dir()
 
     target = (BASE_DIR / asset_id).resolve()
