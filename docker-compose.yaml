@@ -1,11 +1,14 @@
 
-services : 
-  api : 
-    build: 
+services:
+  api:
+    build:
       context: .
       dockerfile: Dockerfile
-    container_name: "file-assert-api"
+    container_name: "file-asset-api"
     ports:
       - "8000:8000"
     restart: unless-stopped
     command: ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000"]
+
+    volumes:
+      - ./static:/main/app/static

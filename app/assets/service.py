@@ -2,14 +2,16 @@
 import os
 import uuid
 from pathlib import Path
-from typing import Tuple
+from  typing import Tuple, List
 
 from fastapi import UploadFile
 
 from app.assets.security import validate_upload
 from dataclasses import dataclass
 
-BASE_DIR = Path("static/img").resolve()
+from app.assets.paths import BASE_STATIC_DIR
+
+BASE_DIR = BASE_STATIC_DIR 
 TMP_SUFFIX = ".tmp"
 
 
@@ -42,6 +44,7 @@ def _get_image_metadata(asset_id: str) -> dict:
     raise AssetNotFoundError("Asset not found")
 
 
+
 @dataclass(frozen=True)
 class SavedImage: 
     asset_id: str 
@@ -69,6 +72,9 @@ def save_image(file: UploadFile) -> SavedImage:
 
     filename = _generate_filename(image_type)
     final_path = (BASE_DIR / filename).resolve()
+    
+    if final_path.exists():
+        raise AssetWriteError("Asset collision detected")
 
     if BASE_DIR not in final_path.parents:
         raise AssetWriteError("Resolved path escapes asset directory")
@@ -104,7 +110,7 @@ def save_image(file: UploadFile) -> SavedImage:
 
     return SavedImage(
         asset_id=final_path.stem,
-        relative_path=f"/static/img/{final_path.name}",
+        relative_path=final_path.name,
         mime=f"image/{image_type}",
         size=size,
     )
