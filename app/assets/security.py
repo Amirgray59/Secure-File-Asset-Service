@@ -23,12 +23,6 @@ class InvalidImageError(AssetSecurityError):
 
 
 def enforce_size_limit(file: UploadFile) -> None:
-    """
-    Enforce maximum file size.
-
-    Reads the file stream in chunks to avoid memory exhaustion.
-    Resets stream position after validation.
-    """
     total = 0
     chunk_size = 1024 * 1024  # 1MB chunks
 
@@ -46,11 +40,6 @@ def enforce_size_limit(file: UploadFile) -> None:
 
 
 def detect_image_type(stream: BinaryIO) -> str:
-    """
-    Detect image type using magic numbers.
-
-    Returns image type (png, jpeg, webp) or None.
-    """
     stream.seek(0)
     header = stream.read(512)
     stream.seek(0)
@@ -58,11 +47,6 @@ def detect_image_type(stream: BinaryIO) -> str:
 
 
 def validate_image(file: UploadFile) -> str:
-    """
-    Validate that uploaded file is a real image.
-
-    Returns detected image type.
-    """
     image_type = detect_image_type(file.file)
 
     if image_type not in ALLOWED_IMAGE_TYPES:
@@ -73,10 +57,5 @@ def validate_image(file: UploadFile) -> str:
 
 
 def validate_upload(file: UploadFile) -> str:
-    """
-    Run all upload security validations.
-
-    Returns detected image type on success.
-    """
     enforce_size_limit(file)
     return validate_image(file)

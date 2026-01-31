@@ -5,7 +5,8 @@ from fastapi.responses import JSONResponse
 
 from app.assets.service import save_image, delete_image, _ensure_base_dir, _get_image_metadata, BASE_DIR
 from app.assets.security import validate_image
-from app.assets.metadata import add_image_metadata, remove_image_metadata
+from app.assets.metadata import add_image_metadata, remove_image_metadata, list_image_ids
+from app.assets.service import AssetNotFoundError, AssetWriteError
 
 from pathlib import Path
 
@@ -23,12 +24,6 @@ router = APIRouter()
     },
 )
 async def upload_image(file: UploadFile = File(...)):
-    """
-    Upload a secure image asset.
-
-    Errors are handled globally via exception handlers
-    and returned as RFC 7807 Problem Details.
-    """
     validate_image(file)
     saved = save_image(file)
 
@@ -42,6 +37,11 @@ async def upload_image(file: UploadFile = File(...)):
     headers = {"Location": saved.relative_path}
     return JSONResponse(status_code=201, content=entry, headers=headers)
 
+@router.get("/images", status_code=200, responses={
+    200: {"description": "List image asset IDs"}
+})
+async def list_images() : 
+    return {"images": list_image_ids()}
 
 @router.delete(
     "/images/{asset_id}",
@@ -58,11 +58,14 @@ def delete_image(asset_id: str) -> None:
     image = _get_image_metadata(asset_id)
     relative_path = image["path"] # /static/img/uuid.png
 
-    target = Path(relative_path.lstrip("/")).resolve()
+    target = (BASE_DIR / relative_path).resolve()  
 
-    if BASE_DIR not in target.parents:
+    try:
+        target.relative_to(BASE_DIR)
+    except ValueError:
         raise AssetWriteError("Resolved path escapes asset directory")
 
+    
     if not target.exists():
         raise AssetNotFoundError("Asset file missing")
 

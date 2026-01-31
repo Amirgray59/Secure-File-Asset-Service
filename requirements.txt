@@ -1,4 +1,6 @@
 fastapi[standard]
+pytest
+pytest-cov
 uvicorn
 standard-imghdr
 typing

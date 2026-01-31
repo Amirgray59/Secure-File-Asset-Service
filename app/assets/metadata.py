@@ -53,9 +53,14 @@ def _load_metadata(file_obj) -> Dict:
             return {"images": []}
         return json.loads(content)
     except json.JSONDecodeError:
-        # Fail closed: corrupted metadata
         raise MetadataWriteError("Invalid metadata.json format")
 
+def list_image_ids() -> List[str] : 
+    if not METADATA_PATH.exists() : 
+        return [] 
+    with METADATA_PATH.open("r", encoding="utf-8") as f : 
+        data = json.load(f) 
+    return [img.get("id") for img in data.get("images", []) if "id" in img]
 
 def _atomic_write_json(target: Path, data: Dict) -> None:
     try:
@@ -81,9 +86,6 @@ def add_image_metadata(
     mime: str,
     size: int,
 ) -> Dict:
-    """
-    Append a new image entry to metadata.json atomically.
-    """
     entry = {
         "id": asset_id,
         "path": relative_path,
@@ -96,7 +98,6 @@ def add_image_metadata(
         metadata = _load_metadata(f)
         images: List[Dict] = metadata.setdefault("images", [])
 
-        # Prevent duplicate IDs
         if any(img.get("id") == asset_id for img in images):
             raise MetadataWriteError("Duplicate asset id")
 
