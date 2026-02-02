@@ -1,20 +1,20 @@
 from __future__ import annotations
 
-from fastapi import APIRouter, File, UploadFile, Response, status
+from fastapi import APIRouter, File, UploadFile, Response, status, HTTPException
 from fastapi.responses import JSONResponse
 
-from app.assets.service import save_image, delete_image, _ensure_base_dir, _get_image_metadata, BASE_DIR
+from app.assets.service import save_image, delete_image as delete_image_service
 from app.assets.security import validate_image
-from app.assets.metadata import add_image_metadata, remove_image_metadata, list_image_ids
-from app.assets.service import AssetNotFoundError, AssetWriteError
+from app.assets.metadata import add_image_metadata,  list_image_ids   
+from app.assets.service import AssetNotFoundError, AssetWriteError 
 
 from pathlib import Path
 
-router = APIRouter()
+router = APIRouter(prefix="/images")
 
 
 @router.post(
-    "/images",
+    "/",
     status_code=status.HTTP_201_CREATED,
     responses={
         201: {"description": "Image uploaded"},
@@ -37,41 +37,23 @@ async def upload_image(file: UploadFile = File(...)):
     headers = {"Location": saved.relative_path}
     return JSONResponse(status_code=201, content=entry, headers=headers)
 
-@router.get("/images", status_code=200, responses={
+@router.get("/", status_code=200, responses={
     200: {"description": "List image asset IDs"}
 })
 async def list_images() : 
     return {"images": list_image_ids()}
 
 @router.delete(
-    "/images/{asset_id}",
+    "/{asset_id}",
+    response_class=Response,
     status_code=status.HTTP_204_NO_CONTENT,
-    responses={
-        204: {"description": "Image deleted"},
-        404: {"description": "Not found"},
-        500: {"description": "Internal server error"},
-    },
 )
-def delete_image(asset_id: str) -> None:
-    _ensure_base_dir()
-
-    image = _get_image_metadata(asset_id)
-    relative_path = image["path"] # /static/img/uuid.png
-
-    target = (BASE_DIR / relative_path).resolve()  
-
+def delete_image_route(asset_id: str) -> None:
     try:
-        target.relative_to(BASE_DIR)
-    except ValueError:
-        raise AssetWriteError("Resolved path escapes asset directory")
+        delete_image_service(asset_id)
+    except AssetNotFoundError:
+        raise HTTPException(status_code=404, detail="Not found")
+    except AssetWriteError:
+        raise HTTPException(status_code=400, detail="Invalid asset id")
 
-    
-    if not target.exists():
-        raise AssetNotFoundError("Asset file missing")
-
-    try:
-        target.unlink()
-    except OSError as exc:
-        raise AssetWriteError("Failed to delete asset") from exc
-
-    remove_image_metadata(asset_id)
+    return Response(status_code=status.HTTP_204_NO_CONTENT) 

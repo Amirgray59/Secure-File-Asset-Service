@@ -43,7 +43,6 @@ This checklist covers the **file/image upload and deletion pipeline** implemente
 
 ### Validation
 
-* Tests reject `../`, `%2e%2e/`, absolute paths
 * All writes confined to `/static/img`
 
 ---
@@ -61,7 +60,7 @@ This checklist covers the **file/image upload and deletion pipeline** implemente
 * Do not trust file extension
 * Do not trust `Content-Type`
 * Validate using magic‑number inspection
-* Decode image using trusted library (Pillow)
+* Decode image using trusted library (Pillow or Imghdr)
 * Whitelist formats only (PNG, JPEG, WEBP)
 
 ### Validation

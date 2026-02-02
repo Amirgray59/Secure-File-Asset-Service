@@ -18,6 +18,7 @@ def problem_details(
 ):
     return JSONResponse(
         status_code=status_code,
+        media_type="application/problem+json",
         content={
             "type": type_,
             "title": title,
@@ -26,6 +27,7 @@ def problem_details(
             "instance": instance,
         },
     )
+
 
 
 def register_exception_handlers(app: FastAPI) -> None:
@@ -62,7 +64,7 @@ def register_exception_handlers(app: FastAPI) -> None:
     @app.exception_handler(AssetWriteError)
     async def asset_write_handler(request: Request, exc: AssetWriteError):
         return problem_details(
-            status_code=500,
+            status_code=403,
             title="Asset Write Failed",
             detail=str(exc),
             type_="https://example.com/problems/asset-write-error",

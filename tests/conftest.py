@@ -1,5 +1,6 @@
 import io
 import pytest
+from fastapi.testclient import TestClient
 from fastapi import UploadFile
 from pathlib import Path
 
@@ -15,6 +16,34 @@ def fake_png() -> bytes:
         b"\x00\x00\x00\x00IEND\xaeB`\x82"
     )
 
+@pytest.fixture
+def isolated_fs(tmp_path, monkeypatch):
+    static_img = tmp_path / "static" / "img"
+    static_img.mkdir(parents=True)
+
+    monkeypatch.setattr(
+        "app.assets.paths.BASE_STATIC_DIR",
+        static_img,
+    )
+
+    monkeypatch.setattr(
+        "app.assets.service.BASE_DIR",
+        static_img,
+    )
+
+    monkeypatch.setattr(
+        "app.assets.metadata.METADATA_PATH",
+        static_img / "metadata.json",
+    )
+
+    return static_img
+
+
+@pytest.fixture
+def client(isolated_fs):
+    from app.main import app
+    return TestClient(app)
+
 
 @pytest.fixture
 def upload_file(fake_png):
@@ -22,22 +51,3 @@ def upload_file(fake_png):
         filename="test.png",
         file=io.BytesIO(fake_png),
     )
-    
-from fastapi.testclient import TestClient
-from app.main import app
-
-@pytest.fixture
-def client():
-    return TestClient(app)
-
-
-@pytest.fixture
-def tmp_static_dir(tmp_path, monkeypatch):
-    static = tmp_path / "static" / "img"
-    static.mkdir(parents=True)
-
-    monkeypatch.setattr(
-        "app.assets.service.BASE_DIR",
-        static,
-    )
-    return static

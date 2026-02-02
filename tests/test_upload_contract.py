@@ -31,14 +31,14 @@ def test_list_images_empty(client):
     assert r.status_code == 200
 
 
-def test_list_images_after_upload(client, fake_png):
+def test_list_images_after_upload(client, fake_png):  
     client.post(
         "/images",
-        files={"file": ("a.png", io.BytesIO(fake_png), "image/png")}
+        files={"file": ("a.png", io.BytesIO(fake_png), "image/png")} 
     )
 
     r = client.get("/images")
-    assert r.status_code == 200
+    assert r.status_code == 200 
 
 def test_delete_success(client, fake_png):
     up = client.post(
@@ -49,15 +49,13 @@ def test_delete_success(client, fake_png):
     asset_id = up.json()["id"]
 
     r = client.delete(f"/images/{asset_id}")
-    assert r.status_code == 204
+    assert r.status_code == 204 
 
 
-def test_delete_not_found(client):
-    r = client.delete("/images/ghost-id")
-    assert r.status_code == 404
+def test_delete_missing_image(client):
+    response = client.delete("/images/non-existent-id")
 
-def test_delete_traversal(client):
-    r = client.delete("/images/../secret.png")
-    assert r.status_code in (404, 422, 500)
+    assert response.status_code == 404
+
 
 

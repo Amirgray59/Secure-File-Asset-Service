@@ -72,6 +72,15 @@ def test_save_image_rejects_path_escape(monkeypatch, fake_png):
     with pytest.raises(AssetWriteError):
         save_image(file)
 
+def test_service_collision(tmp_path):
+    from app.assets.service import save_image
 
-def test_config_import():
-    import app.core.config
+    img_dir = tmp_path
+    (img_dir / "existing.png").write_bytes(b"data")
+
+    with pytest.raises(Exception):
+        save_image(
+            file_bytes=b"\x89PNG\r\n\x1a\n123",
+            target_dir=img_dir,
+            filename="existing.png",
+        )

@@ -27,14 +27,15 @@ class AssetWriteError(AssetServiceError):
 class AssetNotFoundError(AssetServiceError):
     pass
 
-from app.assets.metadata import METADATA_PATH
+
+import app.assets.metadata as metadata 
 import json
 
 def _get_image_metadata(asset_id: str) -> dict:
-    if not METADATA_PATH.exists():
+    if not metadata.METADATA_PATH.exists():
         raise AssetNotFoundError("Asset not found")
 
-    with METADATA_PATH.open("r", encoding="utf-8") as f:
+    with metadata.METADATA_PATH.open("r", encoding="utf-8") as f:
         data = json.load(f)
 
     for img in data.get("images", []):
@@ -119,7 +120,12 @@ def save_image(file: UploadFile) -> SavedImage:
 def delete_image(asset_id: str) -> None:
     _ensure_base_dir()
 
-    target = (BASE_DIR / asset_id).resolve()
+    if "/" in asset_id or "\\" in asset_id:
+        raise AssetWriteError("Invalid asset id")
+
+    img = _get_image_metadata(asset_id)
+
+    target = (BASE_DIR / img["path"]).resolve()
 
     if BASE_DIR not in target.parents:
         raise AssetWriteError("Resolved path escapes asset directory")
@@ -131,3 +137,5 @@ def delete_image(asset_id: str) -> None:
         target.unlink()
     except OSError as exc:
         raise AssetWriteError("Failed to delete asset") from exc
+
+    metadata.remove_image_metadata(asset_id)

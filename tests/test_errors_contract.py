@@ -14,3 +14,4 @@ def test_problem_details(fake_png):
 
     assert response.status_code == 415
     assert response.json()["type"]
+
